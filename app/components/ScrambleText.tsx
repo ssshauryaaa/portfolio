@@ -13,6 +13,7 @@ interface ScrambleTextProps {
   text: string;
   duration?: number;
   delay?: number;
+  active?: boolean;
   className?: string;
   resolvedClassName?: string;
   scrambledClassName?: string;
@@ -34,6 +35,7 @@ export default function ScrambleText({
   text,
   duration = 1100,
   delay = 0,
+  active = true,
   className = "",
   resolvedClassName = "text-[#dcdcdc]",
   scrambledClassName = "text-[#7a7a7a]",
@@ -41,6 +43,8 @@ export default function ScrambleText({
   const [chars, setChars] = useState<CharState[]>(() => makeInitialState(text));
 
   useEffect(() => {
+    if (!active) return;
+
     const totalChars = text.length;
     if (totalChars === 0) return;
 
@@ -89,7 +93,7 @@ export default function ScrambleText({
 
     rafId = requestAnimationFrame(step);
     return () => cancelAnimationFrame(rafId);
-  }, [text, duration, delay]);
+  }, [text, duration, delay, active]);
 
   return (
     <span className={className} aria-label={text}>

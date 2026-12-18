@@ -1,10 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowRight } from "lucide-react";
+import Lenis from "lenis";
 import CustomCursor from "./components/CustomCursor";
 import ScrambleText from "./components/ScrambleText";
 import BootTerminal from "./components/BootTerminal";
+import ExperienceSection from "./components/ExperienceSection";
 
 interface TimeState {
   date: string;
@@ -39,6 +41,50 @@ function formatNow(): TimeState {
 export default function Home() {
   const [clock, setClock] = useState<TimeState | null>(null);
   const [entered, setEntered] = useState(false);
+  const lenisRef = useRef<Lenis | null>(null);
+
+  useEffect(() => {
+    const lenis = new Lenis({
+      duration: 1.3,
+      easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+    });
+    lenisRef.current = lenis;
+
+    let rafId = 0;
+    const raf = (time: number) => {
+      lenis.raf(time);
+      rafId = requestAnimationFrame(raf);
+    };
+    rafId = requestAnimationFrame(raf);
+
+    return () => {
+      cancelAnimationFrame(rafId);
+      lenis.destroy();
+      lenisRef.current = null;
+    };
+  }, []);
+
+  const handleEnter = useCallback(() => {
+    setEntered(true);
+    if (lenisRef.current) {
+      lenisRef.current.scrollTo("#experience", {
+        duration: 1.4,
+      });
+    } else {
+      document
+        .getElementById("experience")
+        ?.scrollIntoView({ behavior: "smooth" });
+    }
+  }, []);
+
+  const handleScrollTop = useCallback(() => {
+    setEntered(false);
+    if (lenisRef.current) {
+      lenisRef.current.scrollTo(0, { duration: 1.2 });
+    } else {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  }, []);
 
   useEffect(() => {
     const frame = requestAnimationFrame(() => {
@@ -56,16 +102,18 @@ export default function Home() {
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Enter") {
-        setEntered(true);
+        handleEnter();
       }
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, []);
+  }, [handleEnter]);
 
   return (
-    <div className="relative flex min-h-dvh w-full flex-col items-center justify-center overflow-hidden bg-black text-[#e5e5e5] select-none [@media(pointer:fine)]:cursor-none">
+    <div className="relative w-full overflow-x-hidden bg-black text-[#e5e5e5] select-none [@media(pointer:fine)]:cursor-none">
       <CustomCursor />
+
+      <section className="relative flex min-h-dvh w-full flex-col items-center justify-center overflow-hidden bg-black">
       {/* Top-left reality timestamp */}
       <div className="pointer-events-none absolute top-4 left-4 sm:top-6 sm:left-6 font-mono text-[9px] sm:text-[10px] leading-[1.45] tracking-[0.06em] uppercase">
         <div className="text-[#c4c4c4]">TIME IN REALITY</div>
@@ -86,13 +134,18 @@ export default function Home() {
 
       {/* Center hero */}
       <main className="flex w-full flex-col items-center justify-center px-6 pt-12 pb-32 text-center sm:py-0">
-        <h1 className="font-sans text-[clamp(2.125rem,9vw,2.875rem)] font-bold leading-[1.05] tracking-[-0.045em] text-[#dcdcdc]">
-          <ScrambleText text={"hi im\nshaurya"} duration={1100} />
+        <h1 className="font-sans text-[clamp(3rem,12vw,5.25rem)] font-bold leading-[1.02] tracking-[-0.045em] text-white drop-shadow-[0_0_24px_rgba(255,255,255,0.22)]">
+          <ScrambleText
+            text={"hi im\nshaurya"}
+            duration={1100}
+            resolvedClassName="text-white"
+            scrambledClassName="text-[#a3a3a3]"
+          />
         </h1>
 
         <button
           type="button"
-          onClick={() => setEntered(true)}
+          onClick={handleEnter}
           aria-pressed={entered}
           className="group relative mt-6 flex h-[44px] w-full max-w-[224px] cursor-pointer touch-manipulation items-center justify-between overflow-hidden border-l-2 border-[#e5e5e5] bg-[#121212] px-5 focus:outline-none focus-visible:ring-1 focus-visible:ring-[#e5e5e5] [@media(pointer:fine)]:cursor-none"
         >
@@ -116,6 +169,9 @@ export default function Home() {
 
       {/* Bottom-left terminal boot sequence */}
       <BootTerminal />
+      </section>
+
+      <ExperienceSection onScrollTop={handleScrollTop} />
     </div>
   );
 }
