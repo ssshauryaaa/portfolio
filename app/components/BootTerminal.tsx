@@ -45,7 +45,7 @@ export default function BootTerminal() {
   const bootReady = progress >= 100;
 
   return (
-    <div className="pointer-events-none absolute bottom-5 left-5 sm:bottom-6 sm:left-6 font-mono text-[9.5px] leading-[1.55] tracking-[0.04em] uppercase sm:text-[10px]">
+    <div className="pointer-events-none absolute right-4 bottom-4 left-4 max-w-full font-mono text-[8px] leading-[1.55] tracking-[0.04em] uppercase min-[380px]:text-[9px] sm:right-auto sm:bottom-6 sm:left-6 sm:text-[10px]">
       <div>
         <span className="text-[#737373]">ANTONIO@NICEUNDERGROUND:~$ </span>
         <span className="text-[#c4c4c4]">./BOOT --EXPERIENCE</span>
