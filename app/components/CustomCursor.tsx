@@ -88,7 +88,7 @@ export default function CustomCursor() {
   return (
     <div
       aria-hidden="true"
-      className={`pointer-events-none fixed inset-0 z-50 transition-opacity duration-200 ${
+      className={`pointer-events-none fixed inset-0 z-50 mix-blend-difference transition-opacity duration-200 ${
         visible ? "opacity-100" : "opacity-0"
       }`}
     >

@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import { ArrowRight } from "lucide-react";
 import CustomCursor from "./components/CustomCursor";
+import ScrambleText from "./components/ScrambleText";
+import BootTerminal from "./components/BootTerminal";
 
 interface TimeState {
   date: string;
@@ -33,13 +35,6 @@ function formatNow(): TimeState {
     utcOffset: `UTC${sign}${offsetHours}:${offsetMins}`,
   };
 }
-
-const BOOT_LINES = [
-  "TECHNOLOGY AS RAW MATERIAL",
-  "RULES. DATA. PEOPLE",
-  "EXPERIMENT > FORMULA",
-  "IDEA PICKS THE TOOLS",
-];
 
 export default function Home() {
   const [clock, setClock] = useState<TimeState | null>(null);
@@ -91,21 +86,25 @@ export default function Home() {
 
       {/* Center hero */}
       <main className="flex flex-col items-center justify-center px-6 text-center">
-        <h1 className="font-sans text-[38px] font-bold leading-none tracking-[-0.045em] text-[#dcdcdc] sm:text-[46px]">
-          niceunderground
+        <h1 className="font-sans text-[38px] font-bold leading-[1.05] tracking-[-0.045em] text-[#dcdcdc] sm:text-[46px]">
+          <ScrambleText text={"hi im\nshaurya"} duration={1100} />
         </h1>
 
         <button
           type="button"
           onClick={() => setEntered(true)}
           aria-pressed={entered}
-          className="group mt-6 flex h-[44px] w-[224px] cursor-pointer items-center justify-between border-l-2 border-[#e5e5e5] bg-[#121212] px-5 transition-colors duration-200 hover:bg-[#1a1a1a] focus:outline-none focus-visible:ring-1 focus-visible:ring-[#e5e5e5] [@media(pointer:fine)]:cursor-none"
+          className="group relative mt-6 flex h-[44px] w-[224px] cursor-pointer items-center justify-between overflow-hidden border-l-2 border-[#e5e5e5] bg-[#121212] px-5 focus:outline-none focus-visible:ring-1 focus-visible:ring-[#e5e5e5] [@media(pointer:fine)]:cursor-none"
         >
-          <span className="font-mono text-[10px] tracking-[0.18em] text-[#dcdcdc] uppercase">
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 origin-right scale-x-0 bg-[#f5f2ea] transition-transform duration-700 ease-[cubic-bezier(0.4,0,0.2,1)] group-hover:origin-left group-hover:scale-x-100"
+          />
+          <span className="relative z-10 font-mono text-[10px] tracking-[0.18em] text-[#e5e5e5] uppercase mix-blend-difference">
             {entered ? "ENTERING" : "ENTER"}
           </span>
           <ArrowRight
-            className="h-3.5 w-3.5 text-[#a3a3a3] transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-[#e5e5e5]"
+            className="relative z-10 h-3.5 w-3.5 text-[#d4d4d4] mix-blend-difference transition-transform duration-700 ease-[cubic-bezier(0.4,0,0.2,1)] group-hover:translate-x-0.5"
             strokeWidth={1.5}
           />
         </button>
@@ -116,33 +115,7 @@ export default function Home() {
       </main>
 
       {/* Bottom-left terminal boot sequence */}
-      <div className="pointer-events-none absolute bottom-5 left-5 sm:bottom-6 sm:left-6 font-mono text-[9.5px] leading-[1.55] tracking-[0.04em] uppercase sm:text-[10px]">
-        <div>
-          <span className="text-[#737373]">ANTONIO@NICEUNDERGROUND:~$ </span>
-          <span className="text-[#c4c4c4]">./BOOT --EXPERIENCE</span>
-        </div>
-
-        {BOOT_LINES.map((line) => (
-          <div key={line} className="text-[#737373]">
-            <span>[ OK ] </span>
-            <span>{line}</span>
-          </div>
-        ))}
-
-        <div className="flex items-center">
-          <span className="text-[#737373]">[</span>
-          <span className="bg-gradient-to-r from-[#c89b9b] via-[#d2ccb0] to-[#d9d9d9] bg-clip-text text-transparent">
-            ████████████████████████
-          </span>
-          <span className="text-[#737373]">]</span>
-          <span className="ml-1.5 text-[#b8b8b8]">100%</span>
-        </div>
-
-        <div className="text-[#b8b8b8]">
-          <span className="text-[#8a8a8a]">[ OK ] </span>
-          <span>READY — PRESS ENTER</span>
-        </div>
-      </div>
+      <BootTerminal />
     </div>
   );
 }
