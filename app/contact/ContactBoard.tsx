@@ -138,7 +138,7 @@ const SOCIAL_LINKS = [
     icon: (
       <svg
         viewBox="0 0 24 24"
-        className="h-8 w-8 sm:h-10 sm:w-10"
+        className="h-6 w-6 sm:h-8 sm:w-8 lg:h-10 lg:w-10"
         fill="none"
         stroke="currentColor"
         strokeWidth="1.35"
@@ -155,7 +155,7 @@ const SOCIAL_LINKS = [
     icon: (
       <svg
         viewBox="0 0 24 24"
-        className="h-8 w-8 sm:h-10 sm:w-10"
+        className="h-6 w-6 sm:h-8 sm:w-8 lg:h-10 lg:w-10"
         fill="none"
         stroke="currentColor"
         strokeWidth="1.35"
@@ -174,7 +174,7 @@ const SOCIAL_LINKS = [
     icon: (
       <svg
         viewBox="0 0 24 24"
-        className="h-8 w-8 sm:h-10 sm:w-10"
+        className="h-6 w-6 sm:h-8 sm:w-8 lg:h-10 lg:w-10"
         fill="none"
         stroke="currentColor"
         strokeWidth="1.35"
@@ -191,7 +191,7 @@ const SOCIAL_LINKS = [
     icon: (
       <svg
         viewBox="0 0 24 24"
-        className="h-8 w-8 sm:h-10 sm:w-10"
+        className="h-6 w-6 sm:h-8 sm:w-8 lg:h-10 lg:w-10"
         fill="none"
         stroke="currentColor"
         strokeWidth="1.35"
@@ -275,6 +275,18 @@ export default function ContactBoard() {
   // Load Spotify iFrame API once and create embed controller
   useEffect(() => {
     let cancelled = false;
+    let autoPlayDone = false;
+
+    const tryAutoPlay = () => {
+      if (cancelled || autoPlayDone) return;
+      spotifyControllerRef.current?.play?.();
+    };
+
+    const onFirstGesture = () => {
+      tryAutoPlay();
+      window.removeEventListener("pointerdown", onFirstGesture);
+      window.removeEventListener("keydown", onFirstGesture);
+    };
 
     const initController = (IFrameAPI: SpotifyIFrameAPI) => {
       const container = spotifyEmbedRef.current;
@@ -290,12 +302,20 @@ export default function ContactBoard() {
           }
           spotifyControllerRef.current = controller;
 
+          controller.addListener("ready", () => {
+            tryAutoPlay();
+          });
+
+          window.addEventListener("pointerdown", onFirstGesture, { once: true });
+          window.addEventListener("keydown", onFirstGesture, { once: true });
+
           controller.addListener("playback_update", (e) => {
             if (!e?.data) return;
             const { isPaused, position, duration } = e.data;
             setSpotifyPlaying(!isPaused);
 
             if (!isPaused) {
+              autoPlayDone = true;
               advancingRef.current = false;
               setOledStatus(
                 `NOW PLAYING // ${TRACKS[trackIndexRef.current].title}`
@@ -354,6 +374,8 @@ export default function ContactBoard() {
 
     return () => {
       cancelled = true;
+      window.removeEventListener("pointerdown", onFirstGesture);
+      window.removeEventListener("keydown", onFirstGesture);
       spotifyControllerRef.current?.destroy?.();
       spotifyControllerRef.current = null;
     };
@@ -1007,7 +1029,7 @@ export default function ContactBoard() {
       <div className="w-full max-w-[1440px] rounded-[24px] border border-[var(--cb-border)] bg-[var(--cb-bg)] p-3 shadow-[0_24px_80px_rgba(0,0,0,0.45)] transition-colors duration-[250ms] motion-reduce:transition-none sm:rounded-[34px] sm:p-5 lg:p-6">
         <div className="grid grid-cols-1 gap-3 sm:gap-4 lg:grid-cols-12">
           {/* LEFT COLUMN (Location + Fader) */}
-          <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:col-span-2 lg:grid-cols-1 lg:grid-rows-[168px_1fr]">
+          <div className="order-4 grid grid-cols-2 gap-2.5 sm:gap-4 lg:order-none lg:col-span-2 lg:grid-cols-1 lg:grid-rows-[168px_1fr]">
             {/* Location Pin Pad */}
             <button
               type="button"
@@ -1017,11 +1039,11 @@ export default function ContactBoard() {
                 setActiveModal("location");
               }}
               aria-label="Location"
-              className="group flex h-[110px] items-center justify-center rounded-[16px] border border-[var(--cb-border)] bg-[var(--cb-panel)] text-[var(--cb-text)] transition-all duration-[250ms] hover:border-[var(--cb-accent)] hover:text-[var(--cb-accent)] active:scale-[0.97] motion-reduce:transition-none lg:h-auto [@media(pointer:fine)]:cursor-none"
+              className="group flex h-[120px] items-center justify-center rounded-[16px] border border-[var(--cb-border)] bg-[var(--cb-panel)] text-[var(--cb-text)] transition-all duration-[250ms] hover:border-[var(--cb-accent)] hover:text-[var(--cb-accent)] active:scale-[0.97] motion-reduce:transition-none sm:h-[140px] lg:h-auto [@media(pointer:fine)]:cursor-none"
             >
               <svg
                 viewBox="0 0 48 48"
-                className="h-14 w-14 transition-transform duration-200 group-hover:scale-105"
+                className="h-11 w-11 transition-transform duration-200 group-hover:scale-105 sm:h-14 sm:w-14"
                 fill="none"
                 stroke="currentColor"
                 strokeWidth="1.4"
@@ -1032,7 +1054,7 @@ export default function ContactBoard() {
             </button>
 
             {/* Vertical Fader Pad */}
-            <div className="flex h-[110px] items-center justify-center rounded-[16px] border border-[var(--cb-border)] bg-[var(--cb-panel)] p-4 transition-colors duration-[250ms] motion-reduce:transition-none lg:h-auto">
+            <div className="flex h-[120px] items-center justify-center rounded-[16px] border border-[var(--cb-border)] bg-[var(--cb-panel)] p-3 transition-colors duration-[250ms] motion-reduce:transition-none sm:h-[140px] sm:p-4 lg:h-auto">
               <div
                 ref={faderTrackRef}
                 onPointerDown={handleFaderPointerDown}
@@ -1057,7 +1079,7 @@ export default function ContactBoard() {
           </div>
 
           {/* SECOND COLUMN (Phone, REC, PLAY, Rotary Knob) */}
-          <div className="grid grid-cols-4 gap-3 sm:gap-4 lg:col-span-2 lg:grid-cols-1 lg:grid-rows-[168px_1fr_1fr_168px]">
+          <div className="order-3 grid grid-cols-4 gap-2 sm:gap-4 lg:order-none lg:col-span-2 lg:grid-cols-1 lg:grid-rows-[168px_1fr_1fr_168px]">
             {/* Phone Pad */}
             <button
               type="button"
@@ -1067,11 +1089,11 @@ export default function ContactBoard() {
                 setActiveModal("phone");
               }}
               aria-label="Phone"
-              className="group flex aspect-square items-center justify-center rounded-[16px] border border-[var(--cb-border)] bg-[var(--cb-panel)] text-[var(--cb-text)] transition-all duration-[250ms] hover:border-[var(--cb-accent)] hover:text-[var(--cb-accent)] active:scale-[0.97] motion-reduce:transition-none lg:aspect-auto [@media(pointer:fine)]:cursor-none"
+              className="group flex aspect-square items-center justify-center rounded-[14px] border border-[var(--cb-border)] bg-[var(--cb-panel)] text-[var(--cb-text)] transition-all duration-[250ms] hover:border-[var(--cb-accent)] hover:text-[var(--cb-accent)] active:scale-[0.97] motion-reduce:transition-none sm:rounded-[16px] lg:aspect-auto [@media(pointer:fine)]:cursor-none"
             >
               <svg
                 viewBox="0 0 48 48"
-                className="h-12 w-12 transition-transform duration-200 group-hover:rotate-[-6deg] sm:h-14 sm:w-14"
+                className="h-8 w-8 transition-transform duration-200 group-hover:rotate-[-6deg] sm:h-12 sm:w-12 lg:h-14 lg:w-14"
                 fill="none"
                 stroke="currentColor"
                 strokeWidth="1.4"
@@ -1128,23 +1150,23 @@ export default function ContactBoard() {
                 aria-valuenow={Math.round(knobAngle)}
                 tabIndex={0}
                 style={{ transform: `rotate(${knobAngle}deg)` }}
-                className="relative flex aspect-square w-full max-w-[126px] touch-none items-center justify-center rounded-full border border-[var(--cb-border)] bg-[var(--cb-panel)] transition-colors duration-[250ms] hover:border-[var(--cb-accent)] motion-reduce:transition-none [@media(pointer:fine)]:cursor-none"
+                className="relative flex aspect-square w-full max-w-[82px] touch-none items-center justify-center rounded-full border border-[var(--cb-border)] bg-[var(--cb-panel)] transition-colors duration-[250ms] hover:border-[var(--cb-accent)] motion-reduce:transition-none sm:max-w-[110px] lg:max-w-[126px] [@media(pointer:fine)]:cursor-none"
               >
-                <span className="absolute top-2.5 h-2.5 w-2.5 rounded-full bg-[var(--cb-text)] transition-colors duration-[250ms] motion-reduce:transition-none" />
+                <span className="absolute top-2 h-2 w-2 rounded-full bg-[var(--cb-text)] transition-colors duration-[250ms] motion-reduce:transition-none sm:top-2.5 sm:h-2.5 sm:w-2.5" />
               </div>
-              <div className="pointer-events-none absolute bottom-0 h-3 w-[1.5px] bg-[var(--cb-muted)] transition-colors duration-[250ms] motion-reduce:transition-none" />
+              <div className="pointer-events-none absolute bottom-0 h-2.5 w-[1.5px] bg-[var(--cb-muted)] transition-colors duration-[250ms] motion-reduce:transition-none sm:h-3" />
             </div>
           </div>
 
           {/* CENTER AREA (OLED Screen + CONTACT / WORK + 4 Social Icons) */}
-          <div className="flex flex-col gap-3 sm:gap-4 lg:col-span-5">
+          <div className="order-1 flex flex-col gap-2.5 sm:gap-4 lg:order-none lg:col-span-5">
             {/* OLED Screen */}
             <div
               style={{
                 backgroundColor: oledPalette.bg,
                 color: oledPalette.ink,
               }}
-              className="relative flex h-[200px] flex-col justify-between overflow-hidden rounded-[18px] border border-[var(--cb-border)] p-3.5 transition-colors duration-[250ms] motion-reduce:transition-none sm:h-[235px] lg:h-[260px]"
+              className="relative flex h-[178px] flex-col justify-between overflow-hidden rounded-[16px] border border-[var(--cb-border)] p-3 transition-colors duration-[250ms] motion-reduce:transition-none sm:h-[235px] sm:rounded-[18px] sm:p-3.5 lg:h-[260px]"
             >
               {/* Top status bar */}
               <div className="relative z-10 flex items-center justify-between">
@@ -1227,8 +1249,8 @@ export default function ContactBoard() {
             </div>
 
             {/* CONTACT & WORK Large Pads */}
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4">
-              <div className="flex flex-col gap-1.5">
+            <div className="grid grid-cols-2 gap-2.5 sm:gap-4">
+              <div className="flex min-w-0 flex-col gap-1.5">
                 <a
                   href="https://mail.google.com/mail/?view=cm&to=shauryaa104@gmail.com"
                   target="_blank"
@@ -1237,7 +1259,7 @@ export default function ContactBoard() {
                     playClick(700);
                     setOledStatus("OPEN // GMAIL COMPOSE");
                   }}
-                  className="group relative flex h-[128px] items-center justify-center overflow-hidden rounded-[18px] border border-[var(--cb-border)] bg-[var(--cb-panel)] font-mono text-base font-medium tracking-[0.14em] text-[var(--cb-text)] transition-colors duration-[250ms] hover:border-[var(--cb-accent)] active:scale-[0.98] motion-reduce:transition-none sm:h-[160px] sm:text-xl lg:h-[184px] [@media(pointer:fine)]:cursor-none"
+                  className="group relative flex h-[104px] items-center justify-center overflow-hidden rounded-[16px] border border-[var(--cb-border)] bg-[var(--cb-panel)] font-mono text-sm font-medium tracking-[0.14em] text-[var(--cb-text)] transition-colors duration-[250ms] hover:border-[var(--cb-accent)] active:scale-[0.98] motion-reduce:transition-none sm:h-[160px] sm:rounded-[18px] sm:text-xl lg:h-[184px] [@media(pointer:fine)]:cursor-none"
                 >
                   <span
                     aria-hidden="true"
@@ -1263,14 +1285,14 @@ export default function ContactBoard() {
                 </button>
               </div>
 
-              <div className="flex flex-col gap-1.5">
+              <div className="flex min-w-0 flex-col gap-1.5">
                 <Link
                   href="/work"
                   onClick={() => {
                     playClick(720);
                     setOledStatus("ROUTE // WORK");
                   }}
-                  className="group relative flex h-[128px] items-center justify-center overflow-hidden rounded-[18px] border border-[var(--cb-border)] bg-[var(--cb-panel)] font-mono text-base font-medium tracking-[0.14em] text-[var(--cb-text)] transition-colors duration-[250ms] hover:border-[var(--cb-accent)] active:scale-[0.98] motion-reduce:transition-none sm:h-[160px] sm:text-xl lg:h-[184px] [@media(pointer:fine)]:cursor-none"
+                  className="group relative flex h-[104px] items-center justify-center overflow-hidden rounded-[16px] border border-[var(--cb-border)] bg-[var(--cb-panel)] font-mono text-sm font-medium tracking-[0.14em] text-[var(--cb-text)] transition-colors duration-[250ms] hover:border-[var(--cb-accent)] active:scale-[0.98] motion-reduce:transition-none sm:h-[160px] sm:rounded-[18px] sm:text-xl lg:h-[184px] [@media(pointer:fine)]:cursor-none"
                 >
                   <span
                     aria-hidden="true"
@@ -1292,7 +1314,7 @@ export default function ContactBoard() {
             </div>
 
             {/* 4 Social Icon Pads */}
-            <div className="grid grid-cols-4 gap-3 sm:gap-4">
+            <div className="grid grid-cols-4 gap-2 sm:gap-4">
               {SOCIAL_LINKS.map((social) => (
                 <a
                   key={social.name}
@@ -1302,7 +1324,7 @@ export default function ContactBoard() {
                   aria-label={social.name}
                   onMouseEnter={() => setOledStatus(`LINK // ${social.name}`)}
                   onClick={() => playClick(640)}
-                  className="flex aspect-square items-center justify-center rounded-[16px] border border-[var(--cb-border)] bg-[var(--cb-panel)] text-[var(--cb-text)] transition-all duration-[250ms] hover:border-[var(--cb-text)] hover:bg-[var(--cb-text)] hover:text-[var(--cb-bg)] active:scale-95 motion-reduce:transition-none [@media(pointer:fine)]:cursor-none"
+                  className="flex aspect-square items-center justify-center rounded-[14px] border border-[var(--cb-border)] bg-[var(--cb-panel)] text-[var(--cb-text)] transition-all duration-[250ms] hover:border-[var(--cb-text)] hover:bg-[var(--cb-text)] hover:text-[var(--cb-bg)] active:scale-95 motion-reduce:transition-none sm:rounded-[16px] [@media(pointer:fine)]:cursor-none"
                 >
                   {social.icon}
                 </a>
@@ -1310,10 +1332,10 @@ export default function ContactBoard() {
             </div>
           </div>
 
-          {/* RIGHT AREA (Smiley, Speaker Grille, SAMPLE, DRUM, THEME Dial) */}
-          <div className="flex flex-col gap-3 sm:gap-4 lg:col-span-3">
+          {/* RIGHT AREA (Smiley, Speaker Grille, SPOTIFY, DRUM, THEME Dial) */}
+          <div className="order-2 flex flex-col gap-2.5 sm:gap-4 lg:order-none lg:col-span-3">
             {/* Top row: Winking Smiley + Speaker Grille */}
-            <div className="grid grid-cols-2 gap-3 sm:gap-4">
+            <div className="grid grid-cols-2 gap-2.5 sm:gap-4">
               {/* Animated Smiley / Icon Pad */}
               <SmileyPad
                 onCycle={(name) => {
@@ -1353,9 +1375,9 @@ export default function ContactBoard() {
             </div>
 
             {/* Middle row: SPOTIFY Pad + DRUM */}
-            <div className="grid grid-cols-2 gap-3 sm:gap-4">
+            <div className="grid grid-cols-2 gap-2.5 sm:gap-4">
               <div
-                className={`relative flex h-[108px] flex-col justify-between overflow-hidden rounded-[18px] border bg-[var(--cb-panel)] p-3 font-mono text-[var(--cb-text)] transition-all duration-[250ms] motion-reduce:transition-none sm:h-[132px] sm:p-3.5 lg:h-[146px] ${
+                className={`relative flex h-[112px] min-w-0 flex-col justify-between overflow-hidden rounded-[16px] border bg-[var(--cb-panel)] p-2.5 font-mono text-[var(--cb-text)] transition-all duration-[250ms] motion-reduce:transition-none sm:h-[132px] sm:rounded-[18px] sm:p-3.5 lg:h-[146px] ${
                   spotifyPlaying
                     ? "border-[#1DB954]/55 shadow-[0_0_24px_rgba(29,185,84,0.14)]"
                     : "border-[var(--cb-border)] hover:border-[#1DB954]/40"
@@ -1399,29 +1421,29 @@ export default function ContactBoard() {
                     type="button"
                     onClick={handleSpotifyPrev}
                     aria-label="Previous track"
-                    className="flex h-8 w-8 items-center justify-center rounded-full border border-[var(--cb-border)] bg-[var(--cb-bg)] text-[var(--cb-text)] transition-colors duration-[250ms] hover:border-[#1DB954] hover:text-[#1DB954] active:scale-90 motion-reduce:transition-none [@media(pointer:fine)]:cursor-none"
+                    className="flex h-7 w-7 items-center justify-center rounded-full border border-[var(--cb-border)] bg-[var(--cb-bg)] text-[var(--cb-text)] transition-colors duration-[250ms] hover:border-[#1DB954] hover:text-[#1DB954] active:scale-90 motion-reduce:transition-none sm:h-8 sm:w-8 [@media(pointer:fine)]:cursor-none"
                   >
-                    <SkipBack className="h-3.5 w-3.5" />
+                    <SkipBack className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
                   </button>
                   <button
                     type="button"
                     onClick={handleSpotifyToggle}
                     aria-label={spotifyPlaying ? "Pause Spotify" : "Play Spotify"}
-                    className="flex h-9 w-9 items-center justify-center rounded-full border border-[#1DB954] bg-[#1DB954] text-[#050505] shadow-[0_0_16px_rgba(29,185,84,0.3)] transition-transform hover:scale-105 active:scale-90 [@media(pointer:fine)]:cursor-none"
+                    className="flex h-8 w-8 items-center justify-center rounded-full border border-[#1DB954] bg-[#1DB954] text-[#050505] shadow-[0_0_16px_rgba(29,185,84,0.3)] transition-transform hover:scale-105 active:scale-90 sm:h-9 sm:w-9 [@media(pointer:fine)]:cursor-none"
                   >
                     {spotifyPlaying ? (
-                      <Pause className="h-3.5 w-3.5 fill-current" />
+                      <Pause className="h-3 w-3 fill-current sm:h-3.5 sm:w-3.5" />
                     ) : (
-                      <Play className="h-3.5 w-3.5 translate-x-[0.5px] fill-current" />
+                      <Play className="h-3 w-3 translate-x-[0.5px] fill-current sm:h-3.5 sm:w-3.5" />
                     )}
                   </button>
                   <button
                     type="button"
                     onClick={handleSpotifyNext}
                     aria-label="Next track"
-                    className="flex h-8 w-8 items-center justify-center rounded-full border border-[var(--cb-border)] bg-[var(--cb-bg)] text-[var(--cb-text)] transition-colors duration-[250ms] hover:border-[#1DB954] hover:text-[#1DB954] active:scale-90 motion-reduce:transition-none [@media(pointer:fine)]:cursor-none"
+                    className="flex h-7 w-7 items-center justify-center rounded-full border border-[var(--cb-border)] bg-[var(--cb-bg)] text-[var(--cb-text)] transition-colors duration-[250ms] hover:border-[#1DB954] hover:text-[#1DB954] active:scale-90 motion-reduce:transition-none sm:h-8 sm:w-8 [@media(pointer:fine)]:cursor-none"
                   >
-                    <SkipForward className="h-3.5 w-3.5" />
+                    <SkipForward className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
                   </button>
                 </div>
               </div>
@@ -1429,7 +1451,7 @@ export default function ContactBoard() {
               <button
                 type="button"
                 onClick={playDrum}
-                className="flex h-[108px] items-center justify-center rounded-[18px] border border-[var(--cb-border)] bg-[var(--cb-panel)] font-mono text-xs font-medium tracking-[0.12em] text-[var(--cb-text)] transition-all duration-[250ms] hover:border-[var(--cb-accent)] hover:text-[var(--cb-accent)] active:scale-95 motion-reduce:transition-none sm:h-[132px] sm:text-sm lg:h-[146px] [@media(pointer:fine)]:cursor-none"
+                className="flex h-[112px] items-center justify-center rounded-[16px] border border-[var(--cb-border)] bg-[var(--cb-panel)] font-mono text-xs font-medium tracking-[0.12em] text-[var(--cb-text)] transition-all duration-[250ms] hover:border-[var(--cb-accent)] hover:text-[var(--cb-accent)] active:scale-95 motion-reduce:transition-none sm:h-[132px] sm:rounded-[18px] sm:text-sm lg:h-[146px] [@media(pointer:fine)]:cursor-none"
               >
                 DRUM
               </button>
@@ -1447,10 +1469,10 @@ export default function ContactBoard() {
             </div>
 
             {/* Bottom-right THEME Dial */}
-            <div className="relative flex min-h-[210px] flex-1 items-center justify-center py-2">
+            <div className="relative flex min-h-[192px] flex-1 items-center justify-center py-1 sm:min-h-[210px] sm:py-2">
               <div
                 ref={dialRef}
-                className="relative flex h-[200px] w-[200px] items-center justify-center sm:h-[224px] sm:w-[224px] lg:h-[238px] lg:w-[238px]"
+                className="relative flex h-[186px] w-[186px] items-center justify-center sm:h-[224px] sm:w-[224px] lg:h-[238px] lg:w-[238px]"
               >
                 <svg
                   viewBox="0 0 200 200"
@@ -1501,7 +1523,7 @@ export default function ContactBoard() {
                 {/* Middle rotatable ring with pointer */}
                 <div
                   style={{ transform: `rotate(${currentDialAngle}deg)` }}
-                  className={`relative flex h-[146px] w-[146px] items-center justify-center rounded-full border border-[var(--cb-border)] bg-[var(--cb-bg)] sm:h-[164px] sm:w-[164px] lg:h-[176px] lg:w-[176px] ${dialDragAngle === null
+                  className={`relative flex h-[134px] w-[134px] items-center justify-center rounded-full border border-[var(--cb-border)] bg-[var(--cb-bg)] sm:h-[164px] sm:w-[164px] lg:h-[176px] lg:w-[176px] ${dialDragAngle === null
                     ? "transition-[transform,background-color,border-color] duration-[250ms] motion-reduce:transition-none"
                     : "transition-colors duration-[250ms] motion-reduce:transition-none"
                     }`}
@@ -1519,7 +1541,7 @@ export default function ContactBoard() {
                   onPointerDown={handleDialPointerDown}
                   onKeyDown={handleDialKeyDown}
                   aria-label={`Theme mode: ${activeTheme.name}. Click, drag, or use arrow keys to change.`}
-                  className="absolute flex h-[84px] w-[84px] touch-none items-center justify-center rounded-full border border-[var(--cb-border)] bg-[var(--cb-panel)] font-mono text-xs font-medium tracking-[0.12em] text-[var(--cb-text)] transition-all duration-[250ms] hover:border-[var(--cb-accent)] hover:bg-[var(--cb-text)] hover:text-[var(--cb-bg)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--cb-accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--cb-bg)] active:scale-95 motion-reduce:transition-none sm:h-[96px] sm:w-[96px] sm:text-sm lg:h-[104px] lg:w-[104px] [@media(pointer:fine)]:cursor-none"
+                  className="absolute flex h-[78px] w-[78px] touch-none items-center justify-center rounded-full border border-[var(--cb-border)] bg-[var(--cb-panel)] font-mono text-xs font-medium tracking-[0.12em] text-[var(--cb-text)] transition-all duration-[250ms] hover:border-[var(--cb-accent)] hover:bg-[var(--cb-text)] hover:text-[var(--cb-bg)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--cb-accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--cb-bg)] active:scale-95 motion-reduce:transition-none sm:h-[96px] sm:w-[96px] sm:text-sm lg:h-[104px] lg:w-[104px] [@media(pointer:fine)]:cursor-none"
                 >
                   MODE
                 </button>
