@@ -1023,14 +1023,7 @@ export default function ContactBoard() {
           <span>MAIN</span>
         </Link>
 
-        <div className="hidden sm:block">
-          <ScrambleText
-            text="PATCHBAY // DIRECT TRANSMISSION"
-            duration={900}
-            resolvedClassName="text-[var(--cb-muted)]"
-            scrambledClassName="text-[var(--cb-text)]"
-          />
-        </div>
+
 
         <span className="text-[var(--cb-text)]">SHAURYA // CONTACT</span>
       </header>
@@ -1387,11 +1380,10 @@ export default function ContactBoard() {
             {/* Middle row: SPOTIFY Pad + DRUM */}
             <div className="grid grid-cols-2 gap-2.5 sm:gap-4">
               <div
-                className={`relative flex h-[112px] min-w-0 flex-col justify-between overflow-hidden rounded-[16px] border bg-[var(--cb-panel)] p-2.5 font-mono text-[var(--cb-text)] transition-all duration-[250ms] motion-reduce:transition-none sm:h-[132px] sm:rounded-[18px] sm:p-3.5 lg:h-[146px] ${
-                  spotifyPlaying
-                    ? "border-[#1DB954]/55 shadow-[0_0_24px_rgba(29,185,84,0.14)]"
-                    : "border-[var(--cb-border)] hover:border-[#1DB954]/40"
-                }`}
+                className={`relative flex h-[112px] min-w-0 flex-col justify-between overflow-hidden rounded-[16px] border bg-[var(--cb-panel)] p-2.5 font-mono text-[var(--cb-text)] transition-all duration-[250ms] motion-reduce:transition-none sm:h-[132px] sm:rounded-[18px] sm:p-3.5 lg:h-[146px] ${spotifyPlaying
+                  ? "border-[#1DB954]/55 shadow-[0_0_24px_rgba(29,185,84,0.14)]"
+                  : "border-[var(--cb-border)] hover:border-[#1DB954]/40"
+                  }`}
               >
                 {/* Subtle Spotify green corner wash */}
                 <span
@@ -1414,11 +1406,10 @@ export default function ContactBoard() {
                     </span>
                   </div>
                   <span
-                    className={`h-1.5 w-1.5 rounded-full ${
-                      spotifyPlaying
-                        ? "animate-pulse bg-[#1DB954] shadow-[0_0_8px_#1DB954]"
-                        : "bg-[#1DB954]/35"
-                    }`}
+                    className={`h-1.5 w-1.5 rounded-full ${spotifyPlaying
+                      ? "animate-pulse bg-[#1DB954] shadow-[0_0_8px_#1DB954]"
+                      : "bg-[#1DB954]/35"
+                      }`}
                   />
                 </div>
 
@@ -1561,11 +1552,7 @@ export default function ContactBoard() {
         </div>
       </div>
 
-      {/* Bottom-right Hardware Serial Label */}
-      <div className="mt-3 flex w-full max-w-[1440px] items-center justify-between px-2 font-mono text-[9px] tracking-[0.12em] text-[var(--cb-muted)] uppercase transition-colors duration-[250ms] motion-reduce:transition-none sm:text-[10px]">
-        <span>EXPERIMENT &gt; FORMULA</span>
-        <span>ANALOGUE CONTACT BOARD - A-01</span>
-      </div>
+
 
       {/* Modular Patch Modal Overlay */}
       {activeModal && (
