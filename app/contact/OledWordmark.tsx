@@ -198,13 +198,18 @@ export default function OledWordmark({
 
     const art = document.createElement("canvas");
     const small = document.createElement("canvas");
+    const dotTile = document.createElement("canvas");
     const a = art.getContext("2d")!;
-    const s = small.getContext("2d")!;
+    const s = small.getContext("2d", { willReadFrequently: true })!;
+    const dtCtx = dotTile.getContext("2d")!;
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+    let cachedPatternKey = "";
+    let cachedPattern: CanvasPattern | null = null;
     let raf = 0;
     let time = 0;
     let last = performance.now();
+    let lastDraw = 0;
 
     const render = (now: number) => {
       const dt = Math.min(0.05, (now - last) / 1000);
@@ -213,13 +218,30 @@ export default function OledWordmark({
       energyRef.current = Math.max(0.28, energyRef.current * 0.94);
       const energy = energyRef.current;
 
+      const t = reduced ? 3 : time % LOOP;
+      const near = Math.min(
+        ...[0, PIXEL_END, SMOOTH_END, LOOP].map((m) => Math.abs(t - m))
+      );
+      const sceneGlitch = Math.max(0, 1 - near / (GLITCH / 2));
+      const manualRem = manualGlitchUntilRef.current - now;
+      const manualGlitch =
+        manualRem > 0 ? Math.min(1, manualRem / (GLITCH * 1000)) : 0;
+      const glitch = reduced ? 0 : Math.max(sceneGlitch, manualGlitch);
+
+      // Throttle to ~24fps when idle (no glitch, not playing) to save CPU
+      if (!playingRef.current && glitch === 0 && now - lastDraw < 40) {
+        raf = requestAnimationFrame(render);
+        return;
+      }
+      lastDraw = now;
+
       const palette = getOledPalette(faderRef.current, themePaletteRef.current);
       const INK = palette.ink;
       const BG = palette.bg;
       const [ir, ig, ib] = hexToRgb(INK);
       const [br, bgc, bb] = hexToRgb(BG);
 
-      const dpr = window.devicePixelRatio || 1;
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       const W = Math.round(canvas.clientWidth * dpr);
       const H = Math.round(canvas.clientHeight * dpr);
       if (!W || !H) {
@@ -231,7 +253,6 @@ export default function OledWordmark({
         canvas.height = art.height = H;
       }
 
-      const t = reduced ? 3 : time % LOOP;
       const smiley = t >= SMOOTH_END;
       const wink = Math.floor(time / 1.2) % 3 === 2;
 
@@ -260,10 +281,14 @@ export default function OledWordmark({
       const pixelated = smiley || t < PIXEL_END;
       if (pixelated) {
         const cell = Math.max(2, Math.round(scale * 4.5));
-        small.width = Math.ceil(W / cell);
-        small.height = Math.ceil(H / cell);
-        s.drawImage(art, 0, 0, small.width, small.height);
-        const img = s.getImageData(0, 0, small.width, small.height);
+        const sw = Math.ceil(W / cell);
+        const sh = Math.ceil(H / cell);
+        if (small.width !== sw || small.height !== sh) {
+          small.width = sw;
+          small.height = sh;
+        }
+        s.drawImage(art, 0, 0, sw, sh);
+        const img = s.getImageData(0, 0, sw, sh);
         for (let i = 0; i < img.data.length; i += 4) {
           const dInk =
             Math.abs(img.data[i] - ir) +
@@ -286,27 +311,30 @@ export default function OledWordmark({
         s.putImageData(img, 0, 0);
         a.setTransform(1, 0, 0, 1, 0, 0);
         a.imageSmoothingEnabled = false;
-        a.drawImage(small, 0, 0, small.width * cell, small.height * cell);
+        a.drawImage(small, 0, 0, sw * cell, sh * cell);
 
-        // Fine dot-screen over the smiley.
+        // Fine dot-screen over the smiley using a cached CanvasPattern.
         if (smiley) {
           const step = Math.max(3, Math.round(cell / 2));
           const hole = Math.ceil(step / 2);
-          a.fillStyle = `rgba(${br},${bgc},${bb},0.75)`;
-          for (let y = 0; y < H; y += step)
-            for (let x = 0; x < W; x += step) a.fillRect(x, y, hole, hole);
+          const key = `${step}-${br}-${bgc}-${bb}`;
+          if (key !== cachedPatternKey) {
+            cachedPatternKey = key;
+            dotTile.width = step;
+            dotTile.height = step;
+            dtCtx.clearRect(0, 0, step, step);
+            dtCtx.fillStyle = `rgba(${br},${bgc},${bb},0.75)`;
+            dtCtx.fillRect(0, 0, hole, hole);
+            cachedPattern = a.createPattern(dotTile, "repeat");
+          }
+          if (cachedPattern) {
+            a.fillStyle = cachedPattern;
+            a.fillRect(0, 0, W, H);
+          }
         }
       }
 
       // 3. Slice glitch around each scene change or manual theme change.
-      const near = Math.min(
-        ...[0, PIXEL_END, SMOOTH_END, LOOP].map((m) => Math.abs(t - m))
-      );
-      const sceneGlitch = Math.max(0, 1 - near / (GLITCH / 2));
-      const manualRem = manualGlitchUntilRef.current - now;
-      const manualGlitch =
-        manualRem > 0 ? Math.min(1, manualRem / (GLITCH * 1000)) : 0;
-      const glitch = reduced ? 0 : Math.max(sceneGlitch, manualGlitch);
 
       ctx.fillStyle = BG;
       ctx.fillRect(0, 0, W, H);

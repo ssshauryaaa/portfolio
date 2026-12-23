@@ -206,8 +206,9 @@ const SOCIAL_LINKS = [
   },
 ];
 
-function makeCyberDistortionCurve(amount = 320): Float32Array<ArrayBuffer> {
-  const samples = 44100;
+const CYBER_CURVE = (() => {
+  const samples = 2048;
+  const amount = 320;
   const buffer = new ArrayBuffer(samples * 4);
   const curve = new Float32Array(buffer);
   const deg = Math.PI / 180;
@@ -218,7 +219,7 @@ function makeCyberDistortionCurve(amount = 320): Float32Array<ArrayBuffer> {
     curve[i] = Math.max(-0.95, Math.min(0.95, shaped + Math.sin(x * 12) * 0.15));
   }
   return curve;
-}
+})();
 
 function formatBoardClock(date: Date): string {
   const day = String(date.getDate()).padStart(2, "0");
@@ -312,14 +313,16 @@ export default function ContactBoard() {
           controller.addListener("playback_update", (e) => {
             if (!e?.data) return;
             const { isPaused, position, duration } = e.data;
-            setSpotifyPlaying(!isPaused);
-
-            if (!isPaused) {
-              autoPlayDone = true;
-              advancingRef.current = false;
-              setOledStatus(
-                `NOW PLAYING // ${TRACKS[trackIndexRef.current].title}`
-              );
+            const nextPlaying = !isPaused;
+            if (wasPlayingRef.current !== nextPlaying) {
+              setSpotifyPlaying(nextPlaying);
+              if (nextPlaying) {
+                autoPlayDone = true;
+                advancingRef.current = false;
+                setOledStatus(
+                  `NOW PLAYING // ${TRACKS[trackIndexRef.current].title}`
+                );
+              }
             }
 
             const endedByDuration =
@@ -684,6 +687,9 @@ export default function ContactBoard() {
       const audio = new Audio(recordedUrlRef.current);
       audio.muted = muted;
       audio.playbackRate = 0.88;
+      audio.preservesPitch = false;
+      (audio as unknown as { webkitPreservesPitch?: boolean }).webkitPreservesPitch =
+        false;
       playbackAudioRef.current = audio;
 
       let stopFx: (() => void) | null = null;
@@ -712,8 +718,8 @@ export default function ContactBoard() {
           ringGain.connect(wetRingMix);
 
           const shaper = ctx.createWaveShaper();
-          shaper.curve = makeCyberDistortionCurve(320);
-          shaper.oversample = "4x";
+          shaper.curve = CYBER_CURVE;
+          shaper.oversample = "2x";
 
           dryMix.connect(shaper);
           wetRingMix.connect(shaper);
@@ -739,6 +745,10 @@ export default function ContactBoard() {
             try {
               ringOsc.stop();
               ringOsc.disconnect();
+              src.disconnect();
+              delayFb.disconnect();
+              delay.disconnect();
+              resFilter.disconnect();
             } catch {
               // ignore if already stopped
             }
