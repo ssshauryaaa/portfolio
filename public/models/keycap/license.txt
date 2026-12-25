@@ -1,0 +1,11 @@
+Model Information:
+* title:	Keycap Keychain
+* source:	https://sketchfab.com/3d-models/keycap-keychain-1639544acb394d59b0aad9ede3f5b595
+* author:	helen (https://sketchfab.com/baehaeryung)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "Keycap Keychain" (https://sketchfab.com/3d-models/keycap-keychain-1639544acb394d59b0aad9ede3f5b595) by helen (https://sketchfab.com/baehaeryung) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)

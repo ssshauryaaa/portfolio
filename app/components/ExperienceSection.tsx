@@ -1,13 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import {
-  BackgroundScene,
-  HoldHint,
-  type ParticleFieldHandle,
-} from "@/components/background";
 import ScrambleText from "./ScrambleText";
-import { WarpText } from "./WarpText";
+import KeychainShowcase from "./KeychainShowcase";
 
 interface ExperienceSectionProps {
   onScrollTop?: () => void;
@@ -31,9 +26,7 @@ export default function ExperienceSection({
   onScrollTop,
 }: ExperienceSectionProps) {
   const sectionRef = useRef<HTMLDivElement>(null);
-  const particleRef = useRef<ParticleFieldHandle>(null);
   const [inView, setInView] = useState(false);
-  const [breathing, setBreathing] = useState(false);
   const [soundOn, setSoundOn] = useState(false);
 
   useEffect(() => {
@@ -44,7 +37,6 @@ export default function ExperienceSection({
       ([entry]) => {
         if (entry.isIntersecting) {
           setInView(true);
-          particleRef.current?.burst();
         }
       },
       { threshold: 0.2 }
@@ -56,11 +48,7 @@ export default function ExperienceSection({
 
   return (
     <div ref={sectionRef} id="experience" className="relative w-full">
-      <BackgroundScene
-        ref={particleRef}
-        cursor={false}
-        className="flex flex-col justify-between px-4 py-4 select-none sm:px-6 sm:py-5 [@media(pointer:fine)]:cursor-none"
-      >
+      <section className="relative flex min-h-dvh w-full flex-col justify-between overflow-hidden bg-[#181818] px-4 py-4 select-none sm:px-6 sm:py-5 [@media(pointer:fine)]:cursor-none">
         {/* Subtle floating monospace micro-blocks */}
         <div
           aria-hidden="true"
@@ -126,44 +114,9 @@ export default function ExperienceSection({
           </p>
         </div>
 
-        {/* Center hero typography from test/page.tsx */}
-        <main className="relative z-10 mx-auto my-auto flex w-full max-w-6xl flex-col justify-center px-2 py-8 sm:px-6 sm:py-10">
-          <div className="mb-3 font-mono text-[8px] leading-[1.4] tracking-[0.06em] uppercase sm:mb-4 sm:pl-[22%] sm:text-[8.5px]">
-            <ScrambleText
-              text={"IDEAS FIRST,\nTECHNOLOGY AS\nRAW MATERIAL"}
-              active={inView}
-              delay={100}
-              duration={1000}
-              resolvedClassName="text-[#737373]"
-              scrambledClassName="text-[#a3a3a3]"
-            />
-          </div>
-
-          <WarpText
-            as="h2"
-            lines={[
-              "Artworks that run",
-              { text: "on rules, data", className: "pl-[10%] sm:pl-[22%]" },
-              { text: "and people.", className: "pl-[3%] sm:pl-[6%]" },
-            ]}
-            className="text-4xl font-extrabold uppercase italic leading-[0.95] tracking-tighter text-white sm:text-7xl lg:text-8xl"
-          />
-
-          <div className="mt-4 font-mono text-[8px] leading-[1.45] tracking-[0.06em] uppercase sm:mt-5 sm:pl-[22%] sm:text-[8.5px]">
-            <ScrambleText
-              text={"ARTICLES SYSTEMS\nDATA INSTALLATION\nCODE"}
-              active={inView}
-              delay={450}
-              duration={1100}
-              resolvedClassName="text-[#737373]"
-              scrambledClassName="text-[#a3a3a3]"
-            />
-          </div>
-
-          <p className="mt-12 max-w-sm self-end text-xs text-white/70 sm:mt-16 sm:text-sm">
-            New media artist. Generative and interactive installations, web
-            experiences and real-time visuals.
-          </p>
+        {/* Interactive Keychain Showcase */}
+        <main className="relative z-10 my-auto flex w-full flex-col justify-center py-4 sm:py-6">
+          <KeychainShowcase />
         </main>
 
         {/* Right edge vertical copyright */}
@@ -176,23 +129,7 @@ export default function ExperienceSection({
 
         {/* Bottom controls & footer */}
         <div className="relative z-10 flex flex-col gap-4">
-          <div className="flex items-end justify-between">
-            <button
-              type="button"
-              onPointerDown={() => {
-                setBreathing(true);
-                particleRef.current?.burst();
-              }}
-              onPointerUp={() => setBreathing(false)}
-              onPointerLeave={() => setBreathing(false)}
-              onPointerCancel={() => setBreathing(false)}
-              className="cursor-pointer touch-manipulation [@media(pointer:fine)]:cursor-none"
-            >
-              <HoldHint className="transition-colors duration-200 hover:text-white/80 active:text-white">
-                {breathing ? "Breathing in..." : "Hold to breathe in, release"}
-              </HoldHint>
-            </button>
-
+          <div className="flex items-end justify-end">
             <button
               type="button"
               onClick={() => setSoundOn((prev) => !prev)}
@@ -218,7 +155,7 @@ export default function ExperienceSection({
             ))}
           </footer>
         </div>
-      </BackgroundScene>
+      </section>
     </div>
   );
 }
