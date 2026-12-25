@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { ArrowUpRight, X } from "lucide-react";
 import Chain3D, { type CharmHoverState } from "./Chain3D";
 
@@ -42,17 +43,18 @@ const CHARM_META: Record<string, CharmMeta> = {
     href: "#contact",
   },
   "soviet-phone": {
-    title: "Hotline",
-    subtitle: "Peer-to-Peer Voice",
+    title: "Contact us",
+    subtitle: "Get in Touch",
     year: "2026",
     description:
       "Drop-in voice rooms with nostalgic hardware acoustics, spatial panning, and zero-setup invite links.",
     tags: ["Three.js", "WebSockets", "Audio"],
-    href: "#contact",
+    href: "/contact",
   },
 };
 
 export default function KeychainShowcase() {
+  const router = useRouter();
   const [hoverState, setHoverState] = useState<CharmHoverState>({
     id: null,
     x: 0,
@@ -63,30 +65,36 @@ export default function KeychainShowcase() {
   const hoveredMeta = hoverState.id ? CHARM_META[hoverState.id] : null;
   const selectedMeta = selectedId ? CHARM_META[selectedId] : null;
 
+  const handleCharmClick = (id: string) => {
+    if (id === "soviet-phone") {
+      router.push("/contact");
+      return;
+    }
+    setSelectedId(id);
+  };
+
   return (
     <div className="relative my-auto -mx-4 flex w-[calc(100%+2rem)] flex-col items-center justify-center sm:-mx-6 sm:w-[calc(100%+3rem)]">
-      <div className="relative h-[48vh] min-h-[310px] max-h-[700px] w-full overflow-hidden sm:h-[62vh] sm:min-h-[380px]">
+      <div className="relative h-[52vh] min-h-[340px] max-h-[700px] w-full overflow-hidden sm:h-[62vh] sm:min-h-[380px]">
         <Chain3D
           onCharmHover={setHoverState}
-          onCharmClick={(id) => setSelectedId(id)}
+          onCharmClick={handleCharmClick}
         />
 
         {hoveredMeta && (
           <div
             aria-hidden="true"
             style={{
-              left: `${hoverState.x + 18}px`,
-              top: `${hoverState.y + 18}px`,
+              left: `${hoverState.x + 16}px`,
+              top: `${hoverState.y + 16}px`,
             }}
-            className="pointer-events-none absolute z-30 hidden sm:block"
+            className="pointer-events-none absolute z-30 hidden transition-transform duration-75 ease-out sm:block"
           >
-            <div className="rounded-md border border-white/15 bg-black/80 px-2.5 py-1.5 backdrop-blur-md">
-              <div className="font-sans text-[11px] font-medium leading-tight text-white">
-                {hoveredMeta.title}
-              </div>
-              <div className="mt-0.5 font-mono text-[9px] tracking-[0.06em] text-[#a3a3a3]">
-                Go to project
-              </div>
+            <div className="font-sans text-[12px] font-medium leading-tight tracking-[-0.01em] text-[#e5e5e5]">
+              {hoveredMeta.title}
+            </div>
+            <div className="mt-0.5 font-sans text-[11px] leading-tight text-[#8a8a8a]">
+              {hoverState.id === "soviet-phone" ? "Go to /contact" : "Go to project"}
             </div>
           </div>
         )}

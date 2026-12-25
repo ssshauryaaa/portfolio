@@ -95,11 +95,14 @@ interface CharmInstance {
   pivot: THREE.Group;
   holder: THREE.Group;
   model: THREE.Object3D | null;
+  localBox: THREE.Box3;
   baseScale: number;
   bottomRingY: number;
   physics: {
     angleZ: number;
     velZ: number;
+    rotX: number;
+    targetRotX: number;
     rotY: number;
     targetRotY: number;
     scale: number;
@@ -307,11 +310,14 @@ export default function Chain3D({
         pivot,
         holder,
         model: null,
+        localBox: new THREE.Box3(),
         baseScale: 1,
         bottomRingY,
         physics: {
           angleZ: config.restAngleZ,
           velZ: 0,
+          rotX: 0,
+          targetRotX: 0,
           rotY: config.restRotY,
           targetRotY: config.restRotY,
           scale: 1,
@@ -400,6 +406,7 @@ export default function Chain3D({
         const ambient = Math.sin(now * 0.0014 + charm.config.t * 8) * 0.032;
         charm.pivot.rotation.z =
           charm.physics.angleZ + ambient - pointer.vx * 0.035;
+        charm.holder.rotation.x = charm.physics.rotX;
         charm.holder.rotation.y = charm.physics.rotY;
         charm.holder.scale.setScalar(charm.physics.scale);
       }
@@ -476,6 +483,13 @@ export default function Chain3D({
 
       charm.model.position.y += charm.bottomRingY - topLocalY + 0.025;
 
+      // Cache holder-local bounding box once for O(1) hover raycasting
+      charm.holder.updateMatrixWorld(true);
+      const invHolder = charm.holder.matrixWorld.clone().invert();
+      charm.localBox
+        .setFromObject(charm.model)
+        .applyMatrix4(invHolder);
+
       charm.pivot.rotation.z = prevRotZ;
       charm.holder.rotation.y = prevRotY;
       charm.holder.scale.setScalar(prevScale);
@@ -489,15 +503,18 @@ export default function Chain3D({
       }
       linkMeshes = [];
 
+      const isCompact = width < 640;
+      camera.position.z = isCompact ? 15 : 12;
+      camera.updateProjectionMatrix();
+
       const aspect = width / Math.max(1, height);
       const vFovRad = (camera.fov * Math.PI) / 180;
       const visibleHeight = 2 * Math.tan(vFovRad / 2) * camera.position.z;
       const visibleWidth = visibleHeight * aspect;
 
-      const isCompact = width < 640;
-      const halfSpan = visibleWidth * (isCompact ? 0.68 : 0.64);
-      const topY = visibleHeight * (isCompact ? 0.36 : 0.4);
-      const sag = Math.min(1.9, Math.max(isCompact ? 0.65 : 1.0, visibleHeight * (isCompact ? 0.14 : 0.18)));
+      const halfSpan = visibleWidth * (isCompact ? 0.62 : 0.64);
+      const topY = visibleHeight * (isCompact ? 0.34 : 0.4);
+      const sag = Math.min(1.9, Math.max(isCompact ? 0.6 : 1.0, visibleHeight * (isCompact ? 0.11 : 0.18)));
 
       layout = { width, height, visibleWidth, visibleHeight, halfSpan, topY, sag };
 
@@ -516,7 +533,7 @@ export default function Chain3D({
 
       const targetLinkLength = Math.min(
         1.65,
-        Math.max(isCompact ? 0.55 : 0.95, visibleWidth / (isCompact ? 9.5 : 12))
+        Math.max(isCompact ? 0.6 : 0.95, visibleWidth / (isCompact ? 10 : 12))
       );
       const scale = targetLinkLength / majorAxis;
       const curveLength = baseCurve.getLength();
@@ -536,7 +553,7 @@ export default function Chain3D({
         linkMeshes.push(mesh);
       }
 
-      const widthScale = Math.min(1, visibleWidth / 10.5);
+      const widthScale = Math.min(1, visibleWidth / (isCompact ? 11.5 : 10.5));
       for (const charm of charms) {
         alignCharmModel(charm, visibleHeight, widthScale);
       }
@@ -731,8 +748,8 @@ export default function Chain3D({
       const dt = Math.min(0.032, (now - lastTime) / 1000);
       lastTime = now;
 
-      const stiffness = 36;
-      const damping = 7.5;
+      const stiffness = 28;
+      const damping = 6.8;
 
       const ax = (pointer.targetX - pointer.x) * stiffness - pointer.vx * damping;
       const ay = (pointer.targetY - pointer.y) * stiffness - pointer.vy * damping;
@@ -742,7 +759,7 @@ export default function Chain3D({
       pointer.x += pointer.vx * dt;
       pointer.y += pointer.vy * dt;
 
-      // Only raycast when the pointer has moved, using Box3 pre-filtering
+      // Only raycast when the pointer has moved, using cached O(1) localBox pre-filtering
       if (pointer.needsRaycast) {
         pointer.needsRaycast = false;
         hoveredCharm = null;
@@ -751,8 +768,8 @@ export default function Chain3D({
           raycaster.setFromCamera(ndcVec, camera);
 
           for (const charm of charms) {
-            if (!charm.model) continue;
-            scratchBox.setFromObject(charm.holder);
+            if (!charm.model || charm.localBox.isEmpty()) continue;
+            scratchBox.copy(charm.localBox).applyMatrix4(charm.holder.matrixWorld);
             if (!raycaster.ray.intersectsBox(scratchBox)) continue;
             const hits = raycaster.intersectObject(charm.holder, true);
             if (hits.length > 0) {
@@ -784,16 +801,27 @@ export default function Chain3D({
       for (const charm of charms) {
         const isHovered = hoveredCharm === charm;
         if (isHovered && !charm.physics.hovered) {
-          charm.physics.velZ += (pointer.ndcX > 0 ? -1 : 1) * 1.4;
+          const dir =
+            Math.abs(pointer.vx) > 0.05
+              ? Math.sign(pointer.vx)
+              : pointer.ndcX > 0
+              ? -1
+              : 1;
+          charm.physics.velZ += dir * 2.1;
         }
         charm.physics.hovered = isHovered;
 
         if (isHovered) {
-          charm.physics.targetRotY = charm.config.restRotY + pointer.ndcX * 0.5;
-          charm.physics.targetScale = 1.08;
+          const charmCenter = charm.pivot.position.clone().project(camera);
+          const relX = THREE.MathUtils.clamp(pointer.ndcX - charmCenter.x, -0.4, 0.4);
+          const relY = THREE.MathUtils.clamp(pointer.ndcY - charmCenter.y, -0.4, 0.4);
+          charm.physics.targetRotY = charm.config.restRotY + relX * 1.35;
+          charm.physics.targetRotX = -relY * 0.45;
+          charm.physics.targetScale = 1.14;
         } else {
           charm.physics.targetRotY = charm.config.restRotY + pointer.x * 0.12;
-          charm.physics.targetScale = 1;
+          charm.physics.targetRotX = 0;
+          charm.physics.targetScale = hoveredCharm ? 0.95 : 1;
         }
 
         const charmAccelZ =
@@ -801,10 +829,16 @@ export default function Chain3D({
           3.4 * charm.physics.velZ;
         charm.physics.velZ += charmAccelZ * dt;
         charm.physics.angleZ += charm.physics.velZ * dt;
+
+        // Frame-rate independent exponential smoothing
+        const rotAlpha = 1 - Math.exp(-9 * dt);
+        const scaleAlpha = 1 - Math.exp(-11 * dt);
+        charm.physics.rotX +=
+          (charm.physics.targetRotX - charm.physics.rotX) * rotAlpha;
         charm.physics.rotY +=
-          (charm.physics.targetRotY - charm.physics.rotY) * 0.1;
+          (charm.physics.targetRotY - charm.physics.rotY) * rotAlpha;
         charm.physics.scale +=
-          (charm.physics.targetScale - charm.physics.scale) * 0.12;
+          (charm.physics.targetScale - charm.physics.scale) * scaleAlpha;
       }
 
       keyLight.position.x = 3 + pointer.x * 5;
@@ -846,7 +880,7 @@ export default function Chain3D({
     <canvas
       ref={canvasRef}
       aria-label="Interactive 3D chrome chain with hanging keychains"
-      className="pointer-events-auto absolute inset-0 h-full w-full [@media(pointer:fine)]:cursor-none"
+      className="pointer-events-auto absolute inset-0 h-full w-full touch-pan-y [@media(pointer:fine)]:cursor-none"
     />
   );
 }
