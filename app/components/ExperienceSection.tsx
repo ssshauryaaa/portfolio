@@ -10,7 +10,7 @@ interface ExperienceSectionProps {
 
 const NAV_ITEMS = [
   { label: "MAIN", action: "top" as const },
-  { label: "WORK", href: "#work" },
+  { label: "WORK", href: "/work" },
   { label: "ABOUT", href: "#about" },
   { label: "GET IN TOUCH", href: "/contact" },
 ];

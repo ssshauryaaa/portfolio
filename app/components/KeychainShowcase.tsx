@@ -40,7 +40,7 @@ const CHARM_META: Record<string, CharmMeta> = {
     description:
       "T9 messaging, pixel-grid shaders, and nostalgic handheld UI experiments inspired by early-2000s hardware.",
     tags: ["Three.js", "Shaders", "React"],
-    href: "#contact",
+    href: "/work",
   },
   "soviet-phone": {
     title: "Contact us",
@@ -70,6 +70,10 @@ export default function KeychainShowcase() {
       router.push("/contact");
       return;
     }
+    if (id === "flip-phone") {
+      router.push("/work");
+      return;
+    }
     setSelectedId(id);
   };
 
@@ -94,7 +98,11 @@ export default function KeychainShowcase() {
               {hoveredMeta.title}
             </div>
             <div className="mt-0.5 font-sans text-[11px] leading-tight text-[#8a8a8a]">
-              {hoverState.id === "soviet-phone" ? "Go to /contact" : "Go to project"}
+              {hoverState.id === "soviet-phone"
+                ? "Go to /contact"
+                : hoverState.id === "flip-phone"
+                ? "Go to /work"
+                : "Go to project"}
             </div>
           </div>
         )}
