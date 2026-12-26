@@ -71,7 +71,7 @@ export default function KeychainShowcase() {
       return;
     }
     if (id === "flip-phone") {
-      router.push("/work");
+      // router.push("/work");
       return;
     }
     setSelectedId(id);
@@ -101,8 +101,8 @@ export default function KeychainShowcase() {
               {hoverState.id === "soviet-phone"
                 ? "Go to /contact"
                 : hoverState.id === "flip-phone"
-                ? "Go to /work"
-                : "Go to project"}
+                  ? "Go to /work"
+                  : "Go to project"}
             </div>
           </div>
         )}

@@ -22,6 +22,87 @@ const FOOTER_LINKS = [
   { label: "NEWSLETTER", href: "#newsletter" },
 ];
 
+const LEFT_SPOTS = [
+  { top: "21%", left: "4%" },
+  { top: "76%", left: "6%" },
+  { top: "14%", left: "26%" },
+  { top: "72%", left: "32%" },
+];
+
+const RIGHT_SPOTS = [
+  { top: "25%", left: "72%" },
+  { top: "74%", left: "76%" },
+  { top: "15%", left: "58%" },
+  { top: "78%", left: "54%" },
+];
+
+function FloatingMicroBlock({
+  text,
+  spots,
+  active,
+  delay,
+  duration,
+  className,
+}: {
+  text: string;
+  spots: Array<{ top: string; left: string }>;
+  active: boolean;
+  delay: number;
+  duration: number;
+  className: string;
+}) {
+  const [spotIdx, setSpotIdx] = useState(0);
+  const [visible, setVisible] = useState(true);
+  const [cycle, setCycle] = useState(0);
+
+  useEffect(() => {
+    if (!active) return;
+
+    let fadeTimer = 0;
+    let moveTimer = 0;
+
+    const scheduleCycle = (initialDelay: number) => {
+      fadeTimer = window.setTimeout(() => {
+        setVisible(false);
+        moveTimer = window.setTimeout(() => {
+          setSpotIdx((prev) => (prev + 1) % spots.length);
+          setCycle((prev) => prev + 1);
+          setVisible(true);
+          scheduleCycle(4000);
+        }, 750);
+      }, initialDelay);
+    };
+
+    scheduleCycle(4000 + delay);
+
+    return () => {
+      window.clearTimeout(fadeTimer);
+      window.clearTimeout(moveTimer);
+    };
+  }, [active, delay, spots.length]);
+
+  const spot = spots[spotIdx];
+
+  return (
+    <div
+      aria-hidden="true"
+      style={{ top: spot.top, left: spot.left }}
+      className={`pointer-events-none absolute font-mono text-[7.5px] leading-[1.35] tracking-[0.06em] uppercase transition-opacity duration-700 ${visible ? "opacity-100" : "opacity-0"
+        } ${className}`}
+    >
+      <ScrambleText
+        key={cycle}
+        text={text}
+        active={active && visible}
+        delay={cycle === 0 ? delay : 50}
+        duration={duration}
+        resolvedClassName="text-[#666666]"
+        scrambledClassName="text-[#a3a3a3]"
+      />
+    </div>
+  );
+}
+
 export default function ExperienceSection({
   onScrollTop,
 }: ExperienceSectionProps) {
@@ -50,33 +131,23 @@ export default function ExperienceSection({
     <div ref={sectionRef} id="experience" className="relative w-full">
       <section className="relative flex min-h-dvh w-full flex-col justify-between overflow-hidden bg-[#181818] px-4 py-4 select-none sm:px-6 sm:py-5 [@media(pointer:fine)]:cursor-none">
         {/* Subtle floating monospace micro-blocks */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute top-[21%] left-[4%] hidden font-mono text-[7.5px] leading-[1.35] tracking-[0.06em] uppercase sm:block"
-        >
-          <ScrambleText
-            text={"NEW MEDIA ARTIST\nGENERATIVE AND\nWEB EXPERIENCES"}
-            active={inView}
-            delay={150}
-            duration={1100}
-            resolvedClassName="text-[#666666]"
-            scrambledClassName="text-[#a3a3a3]"
-          />
-        </div>
+        <FloatingMicroBlock
+          text={"NEW WEB ARTIST\nUI/UX DESIGNER\nAND ANIMATOR"}
+          spots={LEFT_SPOTS}
+          active={inView}
+          delay={150}
+          duration={1100}
+          className="hidden sm:block"
+        />
 
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute top-[25%] left-[72%] hidden font-mono text-[7.5px] leading-[1.35] tracking-[0.06em] uppercase md:block"
-        >
-          <ScrambleText
-            text={"IT IS A NEW\nLANGUAGE, NOT\nA SHORTCUT"}
-            active={inView}
-            delay={300}
-            duration={1200}
-            resolvedClassName="text-[#666666]"
-            scrambledClassName="text-[#a3a3a3]"
-          />
-        </div>
+        <FloatingMicroBlock
+          text={"IT IS A NEW\nLANGUAGE, NOT\nA SHORTCUT"}
+          spots={RIGHT_SPOTS}
+          active={inView}
+          delay={300}
+          duration={1200}
+          className="hidden md:block"
+        />
 
         {/* Top Navigation */}
         <header className="relative z-10 flex w-full items-center justify-between font-mono text-[8.5px] tracking-[0.12em] uppercase sm:text-[9.5px]">
@@ -86,9 +157,8 @@ export default function ExperienceSection({
                 key={item.label}
                 type="button"
                 onClick={onScrollTop}
-                className={`cursor-pointer touch-manipulation transition-colors duration-200 hover:text-[#f5f5f5] [@media(pointer:fine)]:cursor-none ${
-                  idx === 0 ? "text-[#b8b8b8]" : "text-[#737373]"
-                }`}
+                className={`cursor-pointer touch-manipulation transition-colors duration-200 hover:text-[#f5f5f5] [@media(pointer:fine)]:cursor-none ${idx === 0 ? "text-[#b8b8b8]" : "text-[#737373]"
+                  }`}
               >
                 {item.label}
               </button>
@@ -107,11 +177,9 @@ export default function ExperienceSection({
         {/* Upper-left identity */}
         <div className="relative z-10 mt-8 sm:mt-12">
           <p className="font-sans text-[12px] leading-[1.3] font-medium tracking-[-0.02em] text-[#d4d4d4] sm:text-[13px]">
-            antonio pezzella
+            shaurya singh
           </p>
-          <p className="font-sans text-[12px] leading-[1.3] tracking-[-0.02em] text-[#666666] sm:text-[13px]">
-            aka niceunderground
-          </p>
+
         </div>
 
         {/* Interactive Keychain Showcase */}

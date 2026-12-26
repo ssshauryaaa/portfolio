@@ -324,10 +324,10 @@ export default function WorkIndexMode({
   };
 
   const handleCardMouseLeave = (e: React.MouseEvent<HTMLAnchorElement>) => {
-    setHoveredSlug((prev) =>
-      prev === e.currentTarget.dataset.slug ? null : prev
-    );
-    e.currentTarget.style.transform = "";
+    const el = e.currentTarget;
+    const slug = el.dataset.slug;
+    setHoveredSlug((prev) => (prev === slug ? null : prev));
+    el.style.transform = "";
   };
 
   return (
