@@ -9,8 +9,8 @@ import { PROJECTS } from "@/data/projects";
 import CustomCursor from "../components/CustomCursor";
 import ScrambleText from "../components/ScrambleText";
 import { WORK_CONFIG } from "./workConfig";
-import type { FocusedCardInfo } from "./WorkCanvas";
-import WorkFallbackGrid from "./WorkFallbackGrid";
+import type { CardRectMap, FocusedCardInfo } from "./WorkCanvas";
+import WorkIndexMode from "./WorkIndexMode";
 
 const WorkCanvas = dynamic(() => import("./WorkCanvas"), {
   ssr: false,
@@ -33,9 +33,13 @@ export default function WorkArchive() {
   const router = useRouter();
   const [mounted, setMounted] = useState(false);
   const [webglSupported, setWebglSupported] = useState(true);
-  const [plainMode, setPlainMode] = useState(false);
+  const [viewMode, setViewMode] = useState<"sphere" | "index">("sphere");
+  const [transitionFromRects, setTransitionFromRects] =
+    useState<CardRectMap | null>(null);
   const [reducedMotion, setReducedMotion] = useState(false);
   const [jumpTargetIndex, setJumpTargetIndex] = useState<number | null>(null);
+
+  const visibleRectsRef = useRef<CardRectMap>({});
 
   const [focused, setFocused] = useState<FocusedCardInfo>({
     project: PROJECTS[0],
@@ -56,11 +60,41 @@ export default function WorkArchive() {
   useEffect(() => {
     const raf = requestAnimationFrame(() => {
       setMounted(true);
-      setWebglSupported(hasWebGLSupport());
+      const supported = hasWebGLSupport();
+      setWebglSupported(supported);
       const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
       setReducedMotion(mq.matches);
+
+      const params = new URLSearchParams(window.location.search);
+      const urlView = params.get("view");
+      const saved = window.localStorage.getItem("work-view-mode");
+
+      if (!supported) {
+        setViewMode("index");
+      } else if (urlView === "index" || urlView === "sphere") {
+        setViewMode(urlView);
+      } else if (saved === "index" || saved === "sphere") {
+        setViewMode(saved);
+      }
     });
     return () => cancelAnimationFrame(raf);
+  }, []);
+
+  const switchViewMode = useCallback((nextMode: "sphere" | "index") => {
+    if (nextMode === "index") {
+      setTransitionFromRects({ ...visibleRectsRef.current });
+    } else {
+      setTransitionFromRects(null);
+    }
+    setViewMode(nextMode);
+    try {
+      window.localStorage.setItem("work-view-mode", nextMode);
+      const url = new URL(window.location.href);
+      url.searchParams.set("view", nextMode);
+      window.history.replaceState({}, "", url.toString());
+    } catch {
+      // Ignore storage/history errors
+    }
   }, []);
 
   // Smooth trailing "VIEW" cursor
@@ -132,137 +166,161 @@ export default function WorkArchive() {
     [router]
   );
 
-  if (mounted && (!webglSupported || plainMode)) {
-    return (
-      <>
-        <CustomCursor />
-        <WorkFallbackGrid
-          webglSupported={webglSupported}
-          onEnableWebGL={() => setPlainMode(false)}
-        />
-      </>
-    );
-  }
-
+  const showIndex = mounted && (!webglSupported || viewMode === "index");
   const totalStr = String(PROJECTS.length).padStart(3, "0");
   const indexStr = String(focused.index + 1).padStart(3, "0");
 
   return (
-    <div className="relative h-dvh w-full overflow-hidden bg-[#030303] text-[#e5e5e5] select-none [@media(pointer:fine)]:cursor-none">
-      {/* Default portfolio cursor (hidden when hovering a card so VIEW takes over) */}
+    <div
+      className={`relative w-full bg-[#030303] text-[#e5e5e5] select-none [@media(pointer:fine)]:cursor-none ${
+        showIndex ? "min-h-dvh" : "h-dvh overflow-hidden"
+      }`}
+    >
+      {/* Default portfolio cursor (hidden when hovering a 3D card so VIEW takes over) */}
       <div
         className={`transition-opacity duration-150 ${
-          isCardHovered ? "opacity-0" : "opacity-100"
+          !showIndex && isCardHovered ? "opacity-0" : "opacity-100"
         }`}
       >
         <CustomCursor />
       </div>
 
-      {/* Trailing "VIEW" cursor over hovered cards */}
-      <div
-        ref={viewCursorRef}
-        aria-hidden="true"
-        className={`pointer-events-none fixed top-0 left-0 z-50 hidden transition-[opacity,transform] duration-200 ease-out will-change-transform [@media(pointer:fine)]:block ${
-          isCardHovered ? "opacity-100" : "opacity-0"
-        }`}
-      >
+      {/* Trailing "VIEW" cursor over hovered 3D cards */}
+      {!showIndex && (
         <div
-          className={`flex items-center gap-1.5 rounded-full border border-white/25 bg-[#f5f2ea] px-3 py-1.5 text-black shadow-[0_10px_28px_rgba(0,0,0,0.65)] transition-transform duration-200 ease-out ${
-            isCardHovered ? "scale-100" : "scale-75"
+          ref={viewCursorRef}
+          aria-hidden="true"
+          className={`pointer-events-none fixed top-0 left-0 z-50 hidden transition-[opacity,transform] duration-200 ease-out will-change-transform [@media(pointer:fine)]:block ${
+            isCardHovered ? "opacity-100" : "opacity-0"
           }`}
         >
-          <span className="h-1.5 w-1.5 rounded-full bg-black" />
-          <span className="font-mono text-[9.5px] font-semibold tracking-[0.18em] uppercase">
-            VIEW
-          </span>
-          <ArrowUpRight className="h-3 w-3 stroke-[2.25]" />
+          <div
+            className={`flex items-center gap-1.5 rounded-full border border-white/25 bg-[#f5f2ea] px-3 py-1.5 text-black shadow-[0_10px_28px_rgba(0,0,0,0.65)] transition-transform duration-200 ease-out ${
+              isCardHovered ? "scale-100" : "scale-75"
+            }`}
+          >
+            <span className="h-1.5 w-1.5 rounded-full bg-black" />
+            <span className="font-mono text-[9.5px] font-semibold tracking-[0.18em] uppercase">
+              VIEW
+            </span>
+            <ArrowUpRight className="h-3 w-3 stroke-[2.25]" />
+          </div>
         </div>
-      </div>
+      )}
 
-      {/* Huge blurred project name behind the grid with quick letter scramble */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed inset-0 z-0 flex items-center justify-center overflow-hidden px-6"
-      >
-        <span className="text-center font-sans text-[14vw] font-black leading-none tracking-[-0.05em] text-white/[0.11] uppercase blur-md transition-opacity duration-500">
-          {reducedMotion ? (
-            displayTitle
-          ) : (
-            <ScrambleText
-              key={displayTitle}
-              text={displayTitle}
-              duration={420}
-              resolvedClassName="text-white/[0.11]"
-              scrambledClassName="text-white/[0.18]"
-            />
-          )}
-        </span>
-      </div>
-
-      {/* WebGL Infinite 2D Grid */}
-      <div className="relative z-10 h-full w-full">
-        {mounted && (
+      {/* WebGL Canvas stays mounted so switching back is instant, and pauses when INDEX is active */}
+      {mounted && webglSupported && (
+        <div
+          className={`fixed inset-0 z-10 transition-opacity duration-500 ${
+            showIndex ? "pointer-events-none opacity-0" : "opacity-100"
+          }`}
+        >
           <WorkCanvas
             reducedMotion={reducedMotion}
+            paused={showIndex}
             jumpTargetIndex={jumpTargetIndex}
             onJumpComplete={() => setJumpTargetIndex(null)}
             onFocusChange={handleFocusChange}
             onSelectProject={handleSelectProject}
+            visibleRectsRef={visibleRectsRef}
           />
-        )}
-      </div>
-
-      {/* Thin corner brackets & category label around focused/hovered card */}
-      <div
-        ref={bracketRef}
-        aria-hidden="true"
-        className="pointer-events-none fixed top-0 left-0 z-20 opacity-0 transition-opacity duration-200 will-change-transform"
-      >
-        <span className="absolute -top-1 -left-1 h-3 w-3 border-t border-l border-white/85" />
-        <span className="absolute -top-1 -right-1 h-3 w-3 border-t border-r border-white/85" />
-        <span className="absolute -bottom-1 -left-1 h-3 w-3 border-b border-l border-white/85" />
-        <span className="absolute -bottom-1 -right-1 h-3 w-3 border-b border-r border-white/85" />
-
-        <div className="absolute -top-5 left-0 hidden font-mono text-[8.5px] tracking-[0.14em] text-white/80 uppercase md:block">
-          {focused.project.category}
         </div>
-      </div>
+      )}
 
-      {/* Mobile top & bottom subtle gradient scrims for HUD legibility */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed inset-x-0 top-0 z-20 h-24 bg-gradient-to-b from-[#030303]/90 via-[#030303]/45 to-transparent md:hidden"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed inset-x-0 bottom-0 z-20 h-52 bg-gradient-to-t from-[#030303] via-[#030303]/85 to-transparent md:hidden"
-      />
+      {showIndex ? (
+        <WorkIndexMode
+          webglSupported={webglSupported}
+          reducedMotion={reducedMotion}
+          transitionFromRects={transitionFromRects}
+          onSwitchToSphere={() => switchViewMode("sphere")}
+        />
+      ) : (
+        <>
+          {/* Huge blurred project name behind the grid with quick letter scramble */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none fixed inset-0 z-0 flex items-center justify-center overflow-hidden px-6"
+          >
+            <span className="text-center font-sans text-[14vw] font-black leading-none tracking-[-0.05em] text-white/[0.11] uppercase blur-md transition-opacity duration-500">
+              {reducedMotion ? (
+                displayTitle
+              ) : (
+                <ScrambleText
+                  key={displayTitle}
+                  text={displayTitle}
+                  duration={420}
+                  resolvedClassName="text-white/[0.11]"
+                  scrambledClassName="text-white/[0.18]"
+                />
+              )}
+            </span>
+          </div>
 
-      {/* Top-Left HUD (Desktop: full nav + Plain Grid; Mobile/Tablet: Nav only, >=44px tap target, safe-area) */}
-      <header
-        style={{
-          top: "max(0.75rem, env(safe-area-inset-top))",
-          left: "max(1rem, env(safe-area-inset-left))",
-        }}
-        className="pointer-events-none fixed z-30 flex items-center gap-3 font-mono text-[12px] tracking-[0.12em] uppercase md:top-6 md:left-6 md:gap-4 md:text-[10px] md:tracking-[0.14em]"
-      >
-        <Link
-          href="/"
-          className="pointer-events-auto inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 pr-2 text-[#b3b3b3] transition-colors hover:text-white md:min-h-0 md:pr-0 md:text-[#9a9a9a] [@media(pointer:fine)]:cursor-none"
-        >
-          <ArrowLeft className="h-3.5 w-3.5 md:h-3 md:w-3" />
-          <span>MAIN</span>
-        </Link>
-        <span className="hidden text-[#525252] md:inline">/</span>
-        <span className="hidden text-white md:inline">WORK</span>
-        <button
-          type="button"
-          onClick={() => setPlainMode(true)}
-          className="pointer-events-auto ml-2 hidden cursor-pointer border border-white/15 bg-black/40 px-2 py-0.5 text-[8.5px] text-[#8a8a8a] backdrop-blur-sm transition-colors hover:border-white/40 hover:text-white md:inline-block [@media(pointer:fine)]:cursor-none"
-        >
-          PLAIN GRID
-        </button>
-      </header>
+          {/* Thin corner brackets & category label around focused/hovered card */}
+          <div
+            ref={bracketRef}
+            aria-hidden="true"
+            className="pointer-events-none fixed top-0 left-0 z-20 opacity-0 transition-opacity duration-200 will-change-transform"
+          >
+            <span className="absolute -top-1 -left-1 h-3 w-3 border-t border-l border-white/85" />
+            <span className="absolute -top-1 -right-1 h-3 w-3 border-t border-r border-white/85" />
+            <span className="absolute -bottom-1 -left-1 h-3 w-3 border-b border-l border-white/85" />
+            <span className="absolute -bottom-1 -right-1 h-3 w-3 border-b border-r border-white/85" />
+
+            <div className="absolute -top-5 left-0 hidden font-mono text-[8.5px] tracking-[0.14em] text-white/80 uppercase md:block">
+              {focused.project.category}
+            </div>
+          </div>
+
+          {/* Mobile top & bottom subtle gradient scrims for HUD legibility */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none fixed inset-x-0 top-0 z-20 h-24 bg-gradient-to-b from-[#030303]/90 via-[#030303]/45 to-transparent md:hidden"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none fixed inset-x-0 bottom-0 z-20 h-52 bg-gradient-to-t from-[#030303] via-[#030303]/85 to-transparent md:hidden"
+          />
+
+          {/* Top-Left HUD */}
+          <header
+            style={{
+              top: "max(0.75rem, env(safe-area-inset-top))",
+              left: "max(1rem, env(safe-area-inset-left))",
+            }}
+            className="pointer-events-none fixed z-30 flex items-center gap-3 font-mono text-[12px] tracking-[0.12em] uppercase md:top-6 md:left-6 md:gap-4 md:text-[10px] md:tracking-[0.14em]"
+          >
+            <Link
+              href="/"
+              className="pointer-events-auto inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 pr-2 text-[#b3b3b3] transition-colors hover:text-white md:min-h-0 md:pr-0 md:text-[#9a9a9a] [@media(pointer:fine)]:cursor-none"
+            >
+              <ArrowLeft className="h-3.5 w-3.5 md:h-3 md:w-3" />
+              <span>MAIN</span>
+            </Link>
+            <span className="hidden text-[#525252] md:inline">/</span>
+
+            {/* Segmented control: SPHERE | INDEX */}
+            <div
+              role="group"
+              aria-label="Gallery view mode"
+              className="pointer-events-auto inline-flex items-center border border-white/15 bg-black/70 p-0.5 backdrop-blur-md"
+            >
+              <button
+                type="button"
+                aria-pressed="true"
+                className="min-h-[34px] cursor-pointer bg-[#f5f2ea] px-2.5 py-0.5 font-mono text-[10px] font-semibold tracking-[0.12em] text-black uppercase focus:outline-none focus-visible:ring-1 focus-visible:ring-white md:min-h-0 md:text-[8.5px] [@media(pointer:fine)]:cursor-none"
+              >
+                SPHERE
+              </button>
+              <button
+                type="button"
+                onClick={() => switchViewMode("index")}
+                className="min-h-[34px] cursor-pointer px-2.5 py-0.5 font-mono text-[10px] tracking-[0.12em] text-[#8a8a8a] uppercase transition-colors hover:text-white focus:outline-none focus-visible:ring-1 focus-visible:ring-white md:min-h-0 md:text-[8.5px] [@media(pointer:fine)]:cursor-none"
+              >
+                INDEX
+              </button>
+            </div>
+          </header>
 
       {/* Top-Right HUD (Mobile/Tablet: project index only; Desktop: index, date, contact) */}
       <div
@@ -467,6 +525,8 @@ export default function WorkArchive() {
           ))}
         </ul>
       </nav>
+        </>
+      )}
     </div>
   );
 }

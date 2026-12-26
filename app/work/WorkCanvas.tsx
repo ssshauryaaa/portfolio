@@ -22,12 +22,19 @@ export interface FocusedCardInfo {
   hoverAmount: number;
 }
 
+export type CardRectMap = Record<
+  string,
+  { x: number; y: number; w: number; h: number }
+>;
+
 interface WorkCanvasProps {
   reducedMotion: boolean;
+  paused?: boolean;
   jumpTargetIndex: number | null;
   onJumpComplete: () => void;
   onFocusChange: (info: FocusedCardInfo) => void;
   onSelectProject: (slug: string) => void;
+  visibleRectsRef?: React.MutableRefObject<CardRectMap>;
 }
 
 interface SlotState {
@@ -278,6 +285,7 @@ function InfiniteGridScene({
   onJumpComplete,
   onFocusChange,
   onSelectProject,
+  visibleRectsRef,
 }: WorkCanvasProps) {
   const { camera, size, gl } = useThree();
   const aberrationRef = useRef<ChromaticAberrationEffect>(null);
@@ -850,6 +858,49 @@ function InfiniteGridScene({
       }
     }
 
+    // Project visible cards to screen rects for smooth SPHERE -> INDEX morph
+    if (visibleRectsRef) {
+      const nextMap: CardRectMap = {};
+      const halfW = cardWidth / 2;
+      const halfH = cardHeight / 2;
+      for (let idx = 0; idx < states.length; idx++) {
+        const st = states[idx];
+        const proj = PROJECTS[st.projectIndex];
+        if (!proj) continue;
+        mapWorldToSphere(
+          st.wx - halfW,
+          st.wy + halfH,
+          0,
+          currentRadius,
+          effectiveCurve,
+          scratchCorner
+        ).project(camera);
+        const lx = (scratchCorner.x * 0.5 + 0.5) * size.width;
+        const ty = (-scratchCorner.y * 0.5 + 0.5) * size.height;
+
+        mapWorldToSphere(
+          st.wx + halfW,
+          st.wy - halfH,
+          0,
+          currentRadius,
+          effectiveCurve,
+          scratchCorner
+        ).project(camera);
+        const rx = (scratchCorner.x * 0.5 + 0.5) * size.width;
+        const by = (-scratchCorner.y * 0.5 + 0.5) * size.height;
+
+        if (rx > 0 && lx < size.width && by > 0 && ty < size.height) {
+          nextMap[proj.slug] = {
+            x: lx,
+            y: ty,
+            w: Math.max(0, rx - lx),
+            h: Math.max(0, by - ty),
+          };
+        }
+      }
+      visibleRectsRef.current = nextMap;
+    }
+
     // Project bent corners (including hover scale & lift) onto screen space for corner brackets
     if (activeIdx !== -1) {
       const activeSlot = states[activeIdx];
@@ -981,7 +1032,7 @@ export default function WorkCanvas(props: WorkCanvasProps) {
   return (
     <Canvas
       dpr={[1, maxDpr]}
-      frameloop={hidden ? "never" : "always"}
+      frameloop={hidden || props.paused ? "never" : "always"}
       camera={{
         fov: WORK_CONFIG.rendering.fov,
         position: [0, 0, WORK_CONFIG.rendering.cameraZ],
